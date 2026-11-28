@@ -5,6 +5,10 @@ const API_URL = import.meta.env.VITE_API_URL ?? "http://localhost:8000";
 const TOKEN_KEY = "docguard_token";
 
 export type User = { id: number; email: string; created_at: string };
+export type Role = "owner" | "member" | "viewer";
+export type Team = { id: number; name: string; created_at: string; my_role: Role };
+export type Member = { user_id: number; email: string; role: Role };
+export type TeamDetail = Team & { members: Member[] };
 
 /** An error from the API, with its HTTP status (401, 404, 409, 422...). */
 export class ApiError extends Error {
@@ -56,4 +60,29 @@ export const api = {
   },
 
   me: () => request<User>("/auth/me"),
+
+  // ---------- teams ----------
+  listTeams: () => request<Team[]>("/teams"),
+
+  createTeam: (name: string) =>
+    request<Team>("/teams", { method: "POST", body: JSON.stringify({ name }) }),
+
+  getTeam: (teamId: number) => request<TeamDetail>(`/teams/${teamId}`),
+
+  addMember: (teamId: number, email: string, role: Role) =>
+    request<Member>(`/teams/${teamId}/members`, {
+      method: "POST",
+      body: JSON.stringify({ email, role }),
+    }),
+
+  changeRole: (teamId: number, userId: number, role: Role) =>
+    request<Member>(`/teams/${teamId}/members/${userId}`, {
+      method: "PATCH",
+      body: JSON.stringify({ role }),
+    }),
 };
+
+/** Turn any caught error into a message we can show the user. */
+export function errorMessage(err: unknown): string {
+  return err instanceof ApiError ? err.message : "Can't reach the server. Is the API running?";
+}

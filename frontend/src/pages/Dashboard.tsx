@@ -1,13 +1,21 @@
+import { useState } from "react";
 import type { User } from "../api";
+import TeamsList from "../components/TeamsList";
+import TeamPage from "./TeamPage";
 
 type Props = { user: User; onLogout: () => void };
 
-/** The main screen after logging in. Teams, documents and questions come in the next lessons. */
+/** The main screen after logging in: your teams, or one team's page. */
 export default function Dashboard({ user, onLogout }: Props) {
+  // Which team is open. null = show the list of teams.
+  const [openTeamId, setOpenTeamId] = useState<number | null>(null);
+
   return (
     <>
       <header className="topbar">
-        <strong>🛡️ DocGuard</strong>
+        <button className="link brand" onClick={() => setOpenTeamId(null)}>
+          🛡️ DocGuard
+        </button>
         <span className="muted">{user.email}</span>
         <button className="secondary" onClick={onLogout}>
           Log out
@@ -15,11 +23,11 @@ export default function Dashboard({ user, onLogout }: Props) {
       </header>
 
       <main className="page">
-        <div className="card">
-          <h2>Welcome!</h2>
-          <p>You're logged in as <strong>{user.email}</strong>.</p>
-          <p className="muted">Your teams will appear here in the next lesson.</p>
-        </div>
+        {openTeamId === null ? (
+          <TeamsList onOpen={setOpenTeamId} />
+        ) : (
+          <TeamPage teamId={openTeamId} currentUser={user} onBack={() => setOpenTeamId(null)} />
+        )}
       </main>
     </>
   );
