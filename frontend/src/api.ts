@@ -1,0 +1,59 @@
+// Every call to the DocGuard API goes through this file, so the address,
+// the login token and error handling live in one place.
+
+const API_URL = import.meta.env.VITE_API_URL ?? "http://localhost:8000";
+const TOKEN_KEY = "docguard_token";
+
+export type User = { id: number; email: string; created_at: string };
+
+/** An error from the API, with its HTTP status (401, 404, 409, 422...). */
+export class ApiError extends Error {
+  constructor(public status: number, message: string) {
+    super(message);
+  }
+}
+
+// The login token is kept in the browser's localStorage so you stay logged in after a refresh.
+// (Simple and common for learning projects; production apps often use secure cookies instead.)
+export function getToken(): string | null {
+  return localStorage.getItem(TOKEN_KEY);
+}
+
+export function setToken(token: string | null): void {
+  if (token) localStorage.setItem(TOKEN_KEY, token);
+  else localStorage.removeItem(TOKEN_KEY);
+}
+
+async function request<T>(path: string, options: RequestInit = {}): Promise<T> {
+  const headers = new Headers(options.headers);
+  const token = getToken();
+  if (token) headers.set("Authorization", `Bearer ${token}`);
+  if (options.body && !(options.body instanceof FormData)) {
+    headers.set("Content-Type", "application/json");
+  }
+
+  const response = await fetch(`${API_URL}${path}`, { ...options, headers });
+
+  if (!response.ok) {
+    // FastAPI sends {"detail": "message"}, or a list of problems for validation errors (422).
+    const body = await response.json().catch(() => ({}));
+    const detail = typeof body.detail === "string" ? body.detail : body.detail?.[0]?.msg;
+    throw new ApiError(response.status, detail ?? `Request failed (${response.status})`);
+  }
+  return response.json() as Promise<T>;
+}
+
+export const api = {
+  register: (email: string, password: string) =>
+    request<User>("/auth/register", { method: "POST", body: JSON.stringify({ email, password }) }),
+
+  login: async (email: string, password: string) => {
+    const result = await request<{ access_token: string }>("/auth/login", {
+      method: "POST",
+      body: JSON.stringify({ email, password }),
+    });
+    setToken(result.access_token);
+  },
+
+  me: () => request<User>("/auth/me"),
+};

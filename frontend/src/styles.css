@@ -1,0 +1,72 @@
+/* A small, clean style for the whole app. */
+:root {
+  --bg: #f6f7f9;
+  --card: #ffffff;
+  --text: #1c1f24;
+  --muted: #667085;
+  --border: #e4e7ec;
+  --primary: #2a62d6;
+  --primary-dark: #1f4fb3;
+  --error: #c0362c;
+  font-family: system-ui, -apple-system, "Segoe UI", sans-serif;
+  color: var(--text);
+  background: var(--bg);
+}
+
+* { box-sizing: border-box; }
+body { margin: 0; }
+h1, h2 { margin: 0 0 12px; }
+
+.muted { color: var(--muted); }
+.center { text-align: center; margin-top: 20vh; }
+
+.card {
+  background: var(--card);
+  border: 1px solid var(--border);
+  border-radius: 12px;
+  padding: 24px;
+}
+
+/* Login / sign-up page */
+.auth { max-width: 380px; margin: 12vh auto 0; padding: 0 16px; text-align: center; }
+.auth .card { text-align: left; margin-top: 24px; display: flex; flex-direction: column; gap: 14px; }
+label { display: flex; flex-direction: column; gap: 6px; font-weight: 500; font-size: 14px; }
+input {
+  padding: 10px 12px;
+  border: 1px solid var(--border);
+  border-radius: 8px;
+  font-size: 15px;
+}
+input:focus { outline: 2px solid var(--primary); border-color: transparent; }
+.hint { margin: -8px 0 0; font-size: 13px; color: var(--muted); }
+.error { margin: 0; color: var(--error); font-size: 14px; }
+.switch { margin: 0; font-size: 14px; text-align: center; }
+
+/* Buttons */
+button {
+  padding: 10px 16px;
+  border: none;
+  border-radius: 8px;
+  background: var(--primary);
+  color: white;
+  font-size: 15px;
+  cursor: pointer;
+}
+button:hover:not(:disabled) { background: var(--primary-dark); }
+button:disabled { opacity: 0.6; cursor: default; }
+button.secondary { background: transparent; color: var(--text); border: 1px solid var(--border); }
+button.secondary:hover { background: var(--bg); }
+button.link { background: none; color: var(--primary); padding: 0; font-size: 14px; }
+button.link:hover { background: none; text-decoration: underline; }
+
+/* Logged-in layout */
+.topbar {
+  display: flex;
+  align-items: center;
+  gap: 16px;
+  padding: 12px 24px;
+  background: var(--card);
+  border-bottom: 1px solid var(--border);
+}
+.topbar span { margin-left: auto; }
+.page { max-width: 900px; margin: 32px auto; padding: 0 16px; }
