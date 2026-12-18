@@ -65,6 +65,7 @@ class ExtractiveLLM:
 
     PREFIX = "Demo mode (no AI model connected): the most relevant passages are:"
     MAX_SENTENCES = 2
+    MIN_RELATIVE_SCORE = 0.6  # extra sentences must score at least 60% of the best one
     STOPWORDS = {
         "the", "and", "for", "are", "was", "were", "what", "who", "when", "where", "why", "how",
         "does", "did", "our", "you", "your", "with", "that", "this", "from", "about", "have",
@@ -95,7 +96,9 @@ class ExtractiveLLM:
         best = sorted([s for s in scored if s[0] > 0], key=lambda s: (-s[0], s[1], s[2]))
         if not best:  # no shared words: fall back to the top search result's first sentence
             best = [min(scored, key=lambda s: (s[1], s[2]))]
-        picked = best[: self.MAX_SENTENCES]
+        # Only add more sentences if they're nearly as relevant as the best one, so a
+        # sentence sharing a single common word (like "days") doesn't tag along.
+        picked = [s for s in best if s[0] >= best[0][0] * self.MIN_RELATIVE_SCORE][: self.MAX_SENTENCES]
         return self.PREFIX + "\n\n" + " ".join(f"{sentence} [{number}]"
                                                 for _, number, _, sentence in picked)
 

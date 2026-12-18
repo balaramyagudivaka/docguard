@@ -135,6 +135,7 @@ select {
   overflow: auto;
 }
 .answer { margin-top: 16px; line-height: 1.6; }
+.answer > p { white-space: pre-line; } /* keep the line break after "Demo mode…" */
 button.cite {
   padding: 0 6px;
   margin: 0 2px;

@@ -26,6 +26,12 @@ def test_picks_the_matching_sentence_with_its_citation():
     assert "Employees get 20 days of paid vacation per year. [1]" in result
 
 
+def test_weakly_related_sentence_is_left_out():
+    # "Expense reports ... 30 days" shares only "days" with the question, so it is dropped.
+    result = answer("How many vacation days do employees get?")
+    assert "Expense reports" not in result
+
+
 def test_cites_the_right_source_number():
     result = answer("When are expense reports due?")
     assert "Expense reports must be submitted within 30 days. [2]" in result
