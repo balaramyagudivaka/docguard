@@ -10,6 +10,12 @@ DATABASE_URL = os.getenv(
     "DATABASE_URL", "postgresql+psycopg://docguard:docguard@localhost:5432/docguard"
 )
 
+# Hosts like Neon and Render give URLs starting with "postgresql://" (or "postgres://").
+# SQLAlchemy needs to be told to use the psycopg driver we installed.
+for prefix in ("postgres://", "postgresql://"):
+    if DATABASE_URL.startswith(prefix):
+        DATABASE_URL = "postgresql+psycopg://" + DATABASE_URL[len(prefix):]
+
 engine = create_engine(DATABASE_URL)          # the connection to the database
 SessionLocal = sessionmaker(bind=engine)      # a factory that makes sessions
 

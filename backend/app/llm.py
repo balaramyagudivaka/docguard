@@ -5,13 +5,15 @@ DocGuard speaks the "OpenAI-compatible" chat format, which many providers share:
   - Groq, OpenAI, and others: change LLM_BASE_URL, LLM_MODEL and LLM_API_KEY
 
 Settings (environment variables, all optional):
-  LLM_PROVIDER   "openai_compatible" (default) or "fake" (used by the tests)
+  LLM_PROVIDER   "openai_compatible" (default), "demo" (no AI model: quotes the most
+                 relevant sentences; used for the free live demo) or "fake" (tests)
   LLM_BASE_URL   default http://localhost:11434/v1  (Ollama on this computer)
   LLM_MODEL      default qwen3.5:4b
   LLM_API_KEY    default "ollama" (Ollama ignores it; hosted providers need a real key)
 """
 
 import os
+import re
 from functools import lru_cache
 
 
@@ -52,10 +54,59 @@ class FakeLLM:
         return f"FAKE ANSWER. I was given:\n{user}"
 
 
+class ExtractiveLLM:
+    """Demo mode: no AI model. Picks the sentences that best match the question.
+
+    It reads the same numbered sources a real LLM would get (see ask.build_prompt),
+    scores each sentence by how many of the question's words it shares, and returns
+    the best ones with their [n] citation. It only ever quotes the sources it was
+    given, so the permission guarantee is exactly the same as with a real LLM.
+    """
+
+    PREFIX = "Demo mode (no AI model connected): the most relevant passages are:"
+    MAX_SENTENCES = 2
+    STOPWORDS = {
+        "the", "and", "for", "are", "was", "were", "what", "who", "when", "where", "why", "how",
+        "does", "did", "our", "you", "your", "with", "that", "this", "from", "about", "have",
+        "has", "can", "any", "all", "get", "is", "of", "to", "in", "a", "an", "on", "do",
+    }
+    SOURCE_PATTERN = re.compile(r"^\[(\d+)\] \(from [^\n]*\)\n(.*?)(?=\n\n\[\d+\] \(from |\Z)",
+                                re.S | re.M)
+
+    def _words(self, text: str) -> set[str]:
+        return {w for w in re.findall(r"[a-z0-9]+", text.lower())
+                if len(w) > 1 and w not in self.STOPWORDS}
+
+    def complete(self, system: str, user: str) -> str:
+        sources_part, _, question = user.rpartition("\n\nQuestion: ")
+        question_words = self._words(question)
+
+        scored = []  # (score, source number, position, sentence)
+        for match in self.SOURCE_PATTERN.finditer(sources_part):
+            number, text = int(match.group(1)), match.group(2)
+            for position, sentence in enumerate(re.split(r"(?<=[.!?])\s+|\n+", text)):
+                sentence = sentence.strip()
+                if sentence:
+                    score = len(question_words & self._words(sentence))
+                    scored.append((score, number, position, sentence))
+
+        if not scored:
+            return ""
+        best = sorted([s for s in scored if s[0] > 0], key=lambda s: (-s[0], s[1], s[2]))
+        if not best:  # no shared words: fall back to the top search result's first sentence
+            best = [min(scored, key=lambda s: (s[1], s[2]))]
+        picked = best[: self.MAX_SENTENCES]
+        return self.PREFIX + "\n\n" + " ".join(f"{sentence} [{number}]"
+                                                for _, number, _, sentence in picked)
+
+
 @lru_cache  # create the client only once per process
 def get_llm():
-    if os.getenv("LLM_PROVIDER", "openai_compatible") == "fake":
+    provider = os.getenv("LLM_PROVIDER", "openai_compatible")
+    if provider == "fake":
         return FakeLLM()
+    if provider == "demo":
+        return ExtractiveLLM()
     return OpenAICompatibleLLM(
         base_url=os.getenv("LLM_BASE_URL", "http://localhost:11434/v1"),
         model=os.getenv("LLM_MODEL", "qwen3.5:4b"),
