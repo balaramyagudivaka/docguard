@@ -1,5 +1,5 @@
 import { useState, type FormEvent } from "react";
-import { api, ApiError, type User } from "../api";
+import { api, errorMessage, type User } from "../api";
 
 type Props = { onLoggedIn: (user: User) => void };
 
@@ -20,7 +20,7 @@ export default function AuthPage({ onLoggedIn }: Props) {
       await api.login(email, password);
       onLoggedIn(await api.me());
     } catch (err) {
-      setError(err instanceof ApiError ? err.message : "Can't reach the server. Is the API running?");
+      setError(errorMessage(err));
     } finally {
       setBusy(false);
     }
