@@ -9,6 +9,25 @@ export type Role = "owner" | "member" | "viewer";
 export type Team = { id: number; name: string; created_at: string; my_role: Role };
 export type Member = { user_id: number; email: string; role: Role };
 export type TeamDetail = Team & { members: Member[] };
+export type Visibility = "team" | "restricted";
+export type Doc = {
+  id: number;
+  team_id: number;
+  filename: string;
+  size_bytes: number;
+  visibility: Visibility;
+  uploaded_by: number;
+};
+export type DocDetail = Doc & { content: string };
+export type Citation = {
+  number: number;
+  document_id: number;
+  filename: string;
+  chunk_index: number;
+  text: string;
+  score: number;
+};
+export type AskResult = { answer: string; citations: Citation[] };
 
 /** An error from the API, with its HTTP status (401, 404, 409, 422...). */
 export class ApiError extends Error {
@@ -79,6 +98,33 @@ export const api = {
     request<Member>(`/teams/${teamId}/members/${userId}`, {
       method: "PATCH",
       body: JSON.stringify({ role }),
+    }),
+
+  // ---------- documents ----------
+  listDocuments: (teamId: number) => request<Doc[]>(`/teams/${teamId}/documents`),
+
+  // Files are sent as FormData (multipart), not JSON. request() leaves Content-Type
+  // unset for FormData so the browser can add the right boundary itself.
+  uploadDocument: (teamId: number, file: File, visibility: Visibility) => {
+    const form = new FormData();
+    form.append("file", file);
+    form.append("visibility", visibility);
+    return request<Doc>(`/teams/${teamId}/documents`, { method: "POST", body: form });
+  },
+
+  getDocument: (documentId: number) => request<DocDetail>(`/documents/${documentId}`),
+
+  grantAccess: (documentId: number, email: string) =>
+    request<{ access: string }>(`/documents/${documentId}/access`, {
+      method: "POST",
+      body: JSON.stringify({ email }),
+    }),
+
+  // ---------- ask ----------
+  ask: (teamId: number, question: string) =>
+    request<AskResult>(`/teams/${teamId}/ask`, {
+      method: "POST",
+      body: JSON.stringify({ question }),
     }),
 };
 

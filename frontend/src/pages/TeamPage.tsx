@@ -1,5 +1,7 @@
 import { useCallback, useEffect, useState, type FormEvent } from "react";
 import { api, errorMessage, type Role, type TeamDetail, type User } from "../api";
+import AskPanel from "../components/AskPanel";
+import DocumentsPanel from "../components/DocumentsPanel";
 
 type Props = { teamId: number; currentUser: User; onBack: () => void };
 
@@ -18,6 +20,12 @@ export default function TeamPage({ teamId, currentUser, onBack }: Props) {
   const [email, setEmail] = useState("");
   const [role, setRole] = useState<Role>("member");
   const [adding, setAdding] = useState(false);
+
+  // When a citation is clicked, tell the documents panel to open that document.
+  // The nonce makes clicking the same citation twice still count as a new request.
+  const [openRequest, setOpenRequest] = useState<{ documentId: number; nonce: number } | null>(null);
+  const openDocument = (documentId: number) =>
+    setOpenRequest({ documentId, nonce: Date.now() });
 
   // Load (or reload) the team from the API.
   const load = useCallback(() => {
@@ -72,6 +80,15 @@ export default function TeamPage({ teamId, currentUser, onBack }: Props) {
       </div>
 
       {error && <p className="error">{error}</p>}
+
+      <AskPanel teamId={teamId} onOpenDocument={openDocument} />
+
+      <DocumentsPanel
+        teamId={teamId}
+        myRole={team.my_role}
+        currentUserId={currentUser.id}
+        openRequest={openRequest}
+      />
 
       <div className="card">
         <h2>Members ({team.members.length})</h2>
