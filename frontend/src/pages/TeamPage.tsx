@@ -1,5 +1,6 @@
 import { useCallback, useEffect, useState, type FormEvent } from "react";
 import { api, errorMessage, type Role, type TeamDetail, type User } from "../api";
+import ActivityPanel from "../components/ActivityPanel";
 import AskPanel from "../components/AskPanel";
 import DocumentsPanel from "../components/DocumentsPanel";
 
@@ -125,6 +126,8 @@ export default function TeamPage({ teamId, currentUser, onBack }: Props) {
           </tbody>
         </table>
       </div>
+
+      {isOwner && <ActivityPanel teamId={teamId} onOpenDocument={openDocument} />}
 
       {isOwner && (
         <form className="card inline-form" onSubmit={handleAdd}>

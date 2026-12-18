@@ -13,6 +13,7 @@ from fastapi import APIRouter, Depends, HTTPException, status
 from sqlalchemy.orm import Session
 
 from app.auth import get_current_user
+from app.audit import record_question
 from app.database import get_db
 from app.llm import LLMUnavailable, get_llm
 from app.models import User
@@ -49,6 +50,7 @@ def ask(
     """Answer a question from the team documents you are allowed to see."""
     sources = find_relevant_chunks(db, team_id, current_user, data.question, data.top_k)
     if not sources:
+        record_question(db, team_id, current_user.id, data.question, [])
         return AskResponse(answer=NOT_FOUND_ANSWER, citations=[])  # no need to call the LLM
 
     try:
@@ -63,4 +65,6 @@ def ask(
         for i, s in enumerate(sources, start=1)
         if f"[{i}]" in answer
     ]
+    record_question(db, team_id, current_user.id, data.question,
+                    [c.document_id for c in citations])
     return AskResponse(answer=answer, citations=citations)

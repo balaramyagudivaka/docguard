@@ -12,7 +12,7 @@ from contextlib import asynccontextmanager
 from fastapi import FastAPI
 from fastapi.middleware.cors import CORSMiddleware
 
-from app import ask, auth, documents, models, search, teams  # noqa: F401  (importing models registers the tables)
+from app import ask, audit, auth, documents, models, search, teams  # noqa: F401  (importing models registers the tables)
 from app.database import init_db
 
 
@@ -45,6 +45,7 @@ app.include_router(teams.router)
 app.include_router(documents.router)
 app.include_router(search.router)
 app.include_router(ask.router)
+app.include_router(audit.router)
 
 
 @app.get("/health")

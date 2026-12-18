@@ -2,7 +2,7 @@
 
 from datetime import datetime, timezone
 
-from sqlalchemy import DateTime, ForeignKey, Integer, String, Text, UniqueConstraint
+from sqlalchemy import JSON, DateTime, ForeignKey, Integer, String, Text, UniqueConstraint
 from pgvector.sqlalchemy import Vector
 from sqlalchemy.orm import Mapped, mapped_column
 
@@ -80,3 +80,19 @@ class Chunk(Base):
     chunk_index: Mapped[int] = mapped_column(Integer)  # 0, 1, 2... position in the document
     text: Mapped[str] = mapped_column(Text)
     embedding = mapped_column(Vector(EMBEDDING_DIM))  # stored by pgvector
+
+
+class AuditLog(Base):
+    """One row per question asked: who asked what, when, and which documents the answer cited.
+
+    Rows are only ever added, never edited, so owners get a trustworthy history.
+    """
+
+    __tablename__ = "audit_logs"
+
+    id: Mapped[int] = mapped_column(primary_key=True)
+    team_id: Mapped[int] = mapped_column(ForeignKey("teams.id"), index=True)
+    user_id: Mapped[int] = mapped_column(ForeignKey("users.id"), index=True)
+    question: Mapped[str] = mapped_column(Text)
+    cited_document_ids: Mapped[list[int]] = mapped_column(JSON, default=list)  # e.g. [3, 7]
+    created_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), default=utc_now, index=True)

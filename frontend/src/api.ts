@@ -28,6 +28,13 @@ export type Citation = {
   score: number;
 };
 export type AskResult = { answer: string; citations: Citation[] };
+export type AuditEntry = {
+  id: number;
+  user_email: string;
+  question: string;
+  sources: { document_id: number; filename: string }[];
+  created_at: string;
+};
 
 /** An error from the API, with its HTTP status (401, 404, 409, 422...). */
 export class ApiError extends Error {
@@ -119,6 +126,9 @@ export const api = {
       method: "POST",
       body: JSON.stringify({ email }),
     }),
+
+  // ---------- audit log (owners only) ----------
+  getAudit: (teamId: number) => request<AuditEntry[]>(`/teams/${teamId}/audit`),
 
   // ---------- ask ----------
   ask: (teamId: number, question: string) =>

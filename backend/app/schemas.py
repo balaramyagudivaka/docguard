@@ -158,3 +158,20 @@ class Citation(BaseModel):
 class AskResponse(BaseModel):
     answer: str
     citations: list[Citation]
+
+
+class AuditSource(BaseModel):
+    """A document an answer cited, as shown in the audit log."""
+
+    document_id: int
+    filename: str
+
+
+class AuditEntry(BaseModel):
+    """One question in a team's audit log."""
+
+    id: int
+    user_email: EmailStr
+    question: str
+    sources: list[AuditSource]
+    created_at: datetime

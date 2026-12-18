@@ -153,3 +153,8 @@ button.cite {
   color: var(--muted);
   font-size: 13px;
 }
+
+/* ---------- Activity / audit log (Lesson 12) ---------- */
+.nowrap { white-space: nowrap; padding-right: 12px; }
+.table td { vertical-align: top; }
+button.source-link { display: block; padding: 0; text-align: left; }
