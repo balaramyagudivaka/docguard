@@ -71,7 +71,7 @@ Build one milestone at a time. Each one ends with something that works, a test t
 
 ## Milestone 7: Deploy (≈2 days)
 
-- [ ] Backend and database on a free tier (Render, Railway or Fly.io); frontend on Vercel or Netlify
+- [x] Backend and database on a free tier (Render, Railway or Fly.io); frontend on Vercel or Netlify
 - [ ] Add the live link and a 60-second demo GIF to the README
 - [ ] Make the repo public and pin it
 

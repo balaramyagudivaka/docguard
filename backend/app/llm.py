@@ -91,11 +91,9 @@ class ExtractiveLLM:
                     score = len(question_words & self._words(sentence))
                     scored.append((score, number, position, sentence))
 
-        if not scored:
-            return ""
         best = sorted([s for s in scored if s[0] > 0], key=lambda s: (-s[0], s[1], s[2]))
-        if not best:  # no shared words: fall back to the top search result's first sentence
-            best = [min(scored, key=lambda s: (s[1], s[2]))]
+        if not best:
+            return ""  # nothing shares a word with the question; /ask turns this into "not found"
         # Only add more sentences if they're nearly as relevant as the best one, so a
         # sentence sharing a single common word (like "days") doesn't tag along.
         picked = [s for s in best if s[0] >= best[0][0] * self.MIN_RELATIVE_SCORE][: self.MAX_SENTENCES]

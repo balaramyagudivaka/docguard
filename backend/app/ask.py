@@ -59,6 +59,10 @@ def ask(
         raise HTTPException(status.HTTP_503_SERVICE_UNAVAILABLE,
                             detail="The answer service is unavailable. Is Ollama running?")
 
+    if not answer.strip():  # e.g. demo mode found no matching sentence
+        record_question(db, team_id, current_user.id, data.question, [])
+        return AskResponse(answer=NOT_FOUND_ANSWER, citations=[])
+
     # Return only the sources the answer actually cites, e.g. "[1]" appears in the text.
     citations = [
         Citation(number=i, **s.model_dump())

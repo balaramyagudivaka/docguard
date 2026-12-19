@@ -42,16 +42,15 @@ def test_at_most_two_sentences():
     assert result.count("[") <= 2
 
 
-def test_no_shared_words_falls_back_to_top_result():
-    result = answer("xyzzy?")
-    assert "Employees get 20 days of paid vacation per year. [1]" in result
+def test_no_matching_sentence_returns_empty():
+    assert answer("What is the launch code?") == ""
 
 
 def test_only_quotes_the_sources_it_was_given():
     # The permission filter decides which sources reach this point; demo mode can't add any.
-    result = answer("vacation", sources=[SOURCES[1]])
+    result = answer("When are expense reports and vacation due?", sources=[SOURCES[1]])
     assert "vacation" not in result.split("\n\n", 1)[1].lower()
-    assert "[1]" in result
+    assert "Expense reports" in result
 
 
 def test_demo_mode_works_through_the_ask_endpoint(client, make_user):
@@ -69,3 +68,20 @@ def test_demo_mode_works_through_the_ask_endpoint(client, make_user):
                        headers=owner).json()
     assert "20 days" in body["answer"]
     assert body["citations"][0]["filename"] == "handbook.txt"
+
+
+def test_demo_mode_with_no_match_says_not_found(client, make_user):
+    from app.ask import NOT_FOUND_ANSWER
+    from app.llm import get_llm
+    from app.main import app
+
+    app.dependency_overrides[get_llm] = lambda: ExtractiveLLM()
+    owner = make_user("owner@example.com")
+    team_id = client.post("/teams", json={"name": "Lab"}, headers=owner).json()["id"]
+    client.post(f"/teams/{team_id}/documents",
+                files={"file": ("handbook.txt", b"Employees get 20 days of paid vacation per year.", "text/plain")},
+                data={"visibility": "team"}, headers=owner)
+
+    body = client.post(f"/teams/{team_id}/ask", json={"question": "What is the launch code?"},
+                       headers=owner).json()
+    assert body == {"answer": NOT_FOUND_ANSWER, "citations": []}
